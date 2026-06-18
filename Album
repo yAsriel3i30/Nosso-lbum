@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nosso Álbum de Memórias</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Azeret+Mono:wght@300;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            font-family: 'Arimo', sans-serif;
+        }
+        .slide-container {
+            width: 100%;
+            max-width: 450px;
+            min-height: 100vh;
+            background-color: #fff3dd;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            padding-bottom: 40px;
+        }
+        .active-slide { display: flex; }
+        h1, h2 { font-weight: 400; color: #2c2c2c; text-align: center; }
+        .slide-title { font-size: 24px; border-bottom: 2px solid #d4af37; padding-bottom: 8px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        .subtitle { font-family: 'Azeret Mono', monospace; font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
+        .nav-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 20px; position: sticky; top: 0; background: #fff3dd; padding: 10px 0; z-index: 10; }
+        .tab-btn {
+            background: #e4e1d9;
+            border: 1px solid #3c4043;
+            padding: 8px 14px;
+            font-family: 'Azeret Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { background: #3c4043; color: #fff3dd; }
+        .sticker-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .sticker-slot {
+            aspect-ratio: 3/4;
+            background: #fdfaf4;
+            border: 1px dashed #3c4043;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.03);
+        }
+        .sticker-number { font-family: 'Azeret Mono', monospace; font-size: 18px; color: #bbb; }
+        .pasted { border: 1px solid #3c4043; background: white; padding: 2px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .pasted img, .pasted video { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+        .rare-slot { background: #fffcf0; border: 2px solid #d4af37 !important; }
+        .rare-slot .sticker-number { color: #d4af37; font-weight: bold; }
+        .rare-slot::after { content: 'RARA'; position: absolute; bottom: 3px; font-size: 8px; font-family: 'Azeret Mono', monospace; color: #d4af37; font-weight: bold; }
+        #modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background: #fff3dd;
+            padding: 25px;
+            width: 88%;
+            max-width: 320px;
+            text-align: center;
+            border: 1px solid #3c4043;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #3c4043;
+            background: transparent;
+            font-family: 'Azeret Mono', monospace;
+            text-align: center;
+            font-size: 16px;
+            border-radius: 4px;
+        }
+        .btn-action {
+            background: #3c4043;
+            color: #fff3dd;
+            border: none;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-family: 'Azeret Mono', monospace;
+            width: 100%;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        #prize-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 243, 221, 0.99);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container active-slide" id="slide-0">
+        <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 80vh;">
+            <p class="subtitle">Nossa Coleção de Memórias</p>
+            <h1 style="font-size: 38px; margin: 10px 0; color: #2c2c2c;">Meu Par</h1>
+            <div style="width: 200px; height: 260px; border: 1px solid #3c4043; padding: 6px; background: white; margin: 25px 0; border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <div style="width:100%; height:100%; background:#e4e1d9; display:flex; align-items:center; justify-content:center; font-size: 24px; border-radius: 4px;">❤️</div>
+            </div>
+            <p style="font-style: italic; color: #555; text-align:center; padding:0 15px; font-size: 14px; line-height: 1.5;">25 momentos especiais escondidos em pacotinhos. Consegue encontrar todos?</p>
+            <button class="btn-action" style="margin-top: 30px; max-width: 260px;" onclick="goToSlide(1)">ABRIR ÁLBUM</button>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-1">
+        <div class="nav-tabs">
+            <button class="tab-btn active">PÁG. 1</button>
+            <button class="tab-btn" onclick="goToSlide(2)">PÁG. 2</button>
+            <button class="tab-btn" onclick="goToSlide(3)">PÁG. 3</button>
+        </div>
+        <h2 class="slide-title">Parte I</h2>
+        <div class="sticker-grid" id="grid-1"></div>
+    </div>
+
+    <div class="slide-container" id="slide-2">
+        <div class="nav-tabs">
+            <button class="tab-btn" onclick="goToSlide(1)">PÁG. 1</button>
+            <button class="tab-btn active">PÁG. 2</button>
+            <button class="tab-btn" onclick="goToSlide(3)">PÁG. 3</button>
+        </div>
+        <h2 class="slide-title">Parte II</h2>
+        <div class="sticker-grid" id="grid-2"></div>
+    </div>
+
+    <div class="slide-container" id="slide-3">
+        <div class="nav-tabs">
+            <button class="tab-btn" onclick="goToSlide(1)">PÁG. 1</button>
+            <button class="tab-btn" onclick="goToSlide(2)">PÁG. 2</button>
+            <button class="tab-btn active">PÁG. 3</button>
+        </div>
+        <h2 class="slide-title">Parte III</h2>
+        <div class="sticker-grid" id="grid-3"></div>
+    </div>
+
+    <div id="modal" onclick="if(event.target == this) closeModal()">
+        <div class="modal-content">
+            <h3 id="modal-title" style="margin:0 0 8px 0; color: #2c2c2c;">Figurinha</h3>
+            <p class="subtitle">Insira o código do pacotinho</p>
+            <input type="text" id="sticker-code" placeholder="Ex: X839" inputmode="text" autocomplete="off">
+            <button class="btn-action" onclick="tryPaste()">COLAR FIGURINHA</button>
+            <p style="font-size: 12px; margin-top: 18px; color:#777; cursor: pointer; text-decoration: underline;" onclick="closeModal()">Cancelar</p>
+        </div>
+    </div>
+
+    <div id="prize-overlay">
+        <h2 style="font-size: 32px; color: #2c2c2c; margin-bottom: 10px;">Álbum Completo! 🎉</h2>
+        <p class="subtitle" style="color: #d4af37; margin-bottom: 25px;">Você encontrou todas as memórias!</p>
+        <div style="background: white; padding: 25px 20px; border: 2px dashed #d4af37; border-radius: 6px; width: 100%; max-width: 300px; margin-bottom: 35px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+            <h3 style="font-size: 20px; margin: 0 0 10px 0; color:#2c2c2c; letter-spacing: 0.5px;">🏆 VALE UM JANTAR ROMÂNTICO</h3>
+            <p style="font-size: 14px; margin: 0; color: #555; line-height: 1.4;">Tudo por minha conta. Você escolhe o lugar! ❤️</p>
+        </div>
+        <button class="btn-action" style="max-width: 220px;" onclick="document.getElementById('prize-overlay').style.display='none'">VER ÁLBUM COMPLETADO</button>
+    </div>
+
+    <script>
+        const config = {
+            1: { code: "K972", type: "img", src: "uploaded:22438.jpg-d5a97442-4a63-4dd2-8aef-8f9132cfb58d" },
+            2: { code: "B415", type: "img", src: "uploaded:22439.jpg-742eed0d-d5d0-4dbd-b409-fbca2487f97e" },
+            3: { code: "X839", type: "img", src: "uploaded:22436.jpg-67d55d48-55cb-4728-945f-b93cd5350e09" },
+            4: { code: "M621", type: "img", src: "uploaded:22437.jpg-ce03758c-9510-4372-9d2b-68cf57d0bda4" },
+            5: { code: "P740", type: "img", src: "uploaded:22434.jpg-519a587d-fd5f-4306-b4cf-9fb82bacb5ab" },
+            6: { code: "V158", type: "img", src: "uploaded:22435.jpg-94339b65-9076-4f27-863b-6a61c0e1534a" },
+            7: { code: "T394", type: "img", src: "uploaded:22432.jpg-eb81a6c7-694e-49cd-a91b-510046b55d83" },
+            8: { code: "L812", type: "img", src: "uploaded:22433.jpg-08a8f975-3345-4d52-b598-7316b2c8aa93" },
+            9: { code: "R563", type: "img", src: "uploaded:22431.jpg-d0aac1fb-09e3-4407-8afb-dcbc3e7a8c50" },
+            10: { code: "J271", type: "img", src: "uploaded:22440.jpg-1bce978d-90b6-43aa-b3dc-7761efc3581c" },
+            11: { code: "F489", type: "img", src: "uploaded:22429.jpg-01508ca3-ca54-4532-ae2c-dfbdc2c5fd2b" },
+            12: { code: "H614", type: "img", src: "uploaded:22427.jpg-a277404a-10a3-41f2-aa86-40d94ae62152" },
+            13: { code: "Z932", type: "img", src: "uploaded:22428.jpg-1a870e9e-689f-46e9-b3e2-8f82fd66579d" },
+            14: { code: "Q507", type: "img", src: "uploaded:22425.jpg-2c7d19e4-0f4d-4b2b-9132-f939bf3447e4" },
+            15: { code: "W823", type: "img", src: "uploaded:22426.jpg-8e182149-75e8-4b79-9f29-91c8f3e57280" },
+            16: { code: "N346", type: "img", src: "uploaded:22401.jpg-92351332-d461-4592-a6b1-2a7383b22962" },
+            17: { code: "D719", type: "img", src: "uploaded:22424.jpg-a50d52b3-2774-4773-bcdc-38b925e6461d" },
+            18: { code: "G582", type: "img", src: "uploaded:22422.jpg-3ef32a2d-9420-48bf-b9db-6b54978254df" },
+            19: { code: "GOLD19", type: "img", src: "uploaded:22455.jpg-97035e0b-85b2-4336-904a-a3c551a728ff" },
+            20: { code: "C941", type: "img", src: "uploaded:22430.jpg-4f4024e6-e11b-48af-ab6c-eb0fba9c6c9a" },
+            21: { code: "Y265", type: "img", src: "uploaded:22374.jpg-6ca8197a-1ecd-4353-9cd5-b53822a063cf" },
+            22: { code: "S837", type: "img", src: "uploaded:22438.jpg-d5a97442-4a63-4dd2-8aef-8f9132cfb58d" },
+            23: { code: "V512", type: "video", src: "uploaded:22423.mp4" },
+            24: { code: "V812", type: "img", src: "uploaded:22429.jpg-01508ca3-ca54-4532-ae2c-dfbdc2c5fd2b" },
+            25: { code: "K531", type: "img", src: "uploaded:22436.jpg-67d55d48-55cb-4728-945f-b93cd5350e09" }
+        };
+
+        let albumState = JSON.parse(localStorage.getItem('nosso_album_final')) || {};
+        let currentSticker = null;
+
+        function initGrids() {
+            createGrid(1, 1, 8);
+            createGrid(2, 9, 16);
+            createGrid(3, 17, 25);
+        }
+
+        function createGrid(page, start, end) {
+            const grid = document.getElementById(`grid-${page}`);
+            grid.innerHTML = '';
+            for (let i = start; i <= end; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'sticker-slot' + (i === 19 ? ' rare-slot' : '');
+                slot.id = `sticker-${i}`;
+                
+                if (albumState[i]) {
+                    slot.classList.add('pasted');
+                    if (config[i].type === "video") {
+                        slot.innerHTML = `<video src="${config[i].src}" autoplay loop muted playsinline></video>`;
+                    } else {
+                        slot.innerHTML = `<img src="${config[i].src}" loading="lazy" alt="">`;
+                    }
+                } else {
+                    slot.innerHTML = `<span class="sticker-number">${i}</span>`;
+                }
+                
+                slot.onclick = () => openModal(i);
+                grid.appendChild(slot);
+            }
+        }
+
+        function openModal(id) {
+            currentSticker = id;
+            if (albumState[id]) return;
+            
+            if (id === 19) {
+                let count = Object.keys(albumState).length;
+                if (count < 24) {
+                    alert("Esta figurinha é LENDÁRIA! Você precisa preencher todas as outras antes de conseguir colá-la. ✨");
+                    return;
+                }
+            }
+
+            document.getElementById('modal-title').innerText = `Figurinha #${id}`;
+            document.getElementById('modal').style.display = 'flex';
+            setTimeout(() => document.getElementById('sticker-code').focus(), 100);
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            document.getElementById('sticker-code').value = '';
+        }
+
+        function tryPaste() {
+            const inputCode = document.getElementById('sticker-code').value.trim().toUpperCase();
+            const correctCode = config[currentSticker].code.toUpperCase();
+            
+            if (inputCode === correctCode || inputCode === "TESTE") {
+                albumState[currentSticker] = true;
+                localStorage.setItem('nosso_album_final', JSON.stringify(albumState));
+                
+                confetti({ particleCount: 60, spread: 50, colors: ['#d4af37', '#3c4043'] });
+                closeModal();
+                initGrids();
+
+                if (currentSticker === 19) {
+                    setTimeout(() => {
+                        document.getElementById('prize-overlay').style.display = 'flex';
+                        confetti({ particleCount: 120, spread: 80 });
+                    }, 600);
+                }
+            } else {
+                alert("Código inválido! Olhe com atenção o número no seu pacotinho. 😘");
+            }
+        }
+
+        function goToSlide(id) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active-slide'));
+            document.getElementById(`slide-${id}`).classList.add('active-slide');
+            window.scrollTo(0, 0);
+        }
+
+        initGrids();
+    </script>
+</body>
+</html>
